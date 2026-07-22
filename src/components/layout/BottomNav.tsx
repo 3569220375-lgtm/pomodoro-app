@@ -1,11 +1,11 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { House, Timer, CheckSquare, Calendar, BookOpen } from 'lucide-react';
+import { House, Timer, CheckSquare, Calendar, BookOpen, Sparkles } from 'lucide-react';
 
 const navItems = [
   { to: '/', icon: House, label: '主页' },
   { to: '/timer', icon: Timer, label: '计时' },
+  { to: '/butler', icon: Sparkles, label: '管家' },
   { to: '/todo', icon: CheckSquare, label: '待办' },
-  { to: '/calendar', icon: Calendar, label: '日历' },
   { to: '/diary', icon: BookOpen, label: '日记' },
 ];
 

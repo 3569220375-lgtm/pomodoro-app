@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Pause, CheckSquare, BookOpen, Calendar, Users, BarChart3 } from 'lucide-react';
+import { CheckSquare, BookOpen, Calendar, Users, BarChart3, Timer } from 'lucide-react';
 import { useTimerStore } from '../stores/timerStore';
 import { useTodoStore } from '../stores/todoStore';
 import { useFocusStore } from '../stores/focusStore';
@@ -25,7 +25,7 @@ function CatDecoration() {
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { timeLeft, isRunning, pomodoroCount, start, loadSettings, focusModeActive } = useTimerStore();
+  const { isRunning, loadSettings } = useTimerStore();
   const { todos, loadTodos } = useTodoStore();
   const { stats, allSessions, loadStats, loadAllSessions } = useFocusStore();
   const { entries, loadEntries } = useDiaryStore();
@@ -104,12 +104,6 @@ export default function HomePage() {
     return `${mins} 分钟`;
   };
 
-  const handleTimerTap = () => {
-    if (focusModeActive && isRunning) { navigate('/timer'); }
-    else if (isRunning) { navigate('/timer'); }
-    else { start(); }
-  };
-
   return (
     <div className="min-h-full px-5 pt-8 pb-2 max-w-md mx-auto">
 
@@ -170,30 +164,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* 快速计时 */}
-      <button
-        onClick={handleTimerTap}
-        className="card-minimal w-full p-5 mb-4 flex items-center gap-4 active:scale-[0.985] transition-transform"
-      >
-        <div className="w-11 h-11 rounded-lg bg-[var(--color-primary-light)] flex items-center justify-center flex-shrink-0">
-          {isRunning
-            ? <Pause size={20} className="text-[var(--color-primary)]" />
-            : <Play size={20} className="text-[var(--color-primary)] ml-0.5" />
-          }
-        </div>
-        <div className="text-left flex-1">
-          <p className="text-sm font-semibold text-[var(--color-text)]">
-            {isRunning ? '正在计时' : '开始专注'}
-          </p>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {isRunning
-              ? `剩余 ${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`
-              : '25 分钟番茄钟'}
-          </p>
-        </div>
-        <span className="mono text-sm text-[var(--color-text-muted)]">{pomodoroCount}</span>
-      </button>
-
       {/* 快捷入口 */}
       <div className="grid grid-cols-3 gap-2 mb-5 animate-fade-up stagger-3">
         {[
@@ -202,7 +172,7 @@ export default function HomePage() {
           { icon: Calendar, label: '日历', path: '/calendar' },
           { icon: Users, label: '自习', path: '/study' },
           { icon: BarChart3, label: '统计', path: '/stats' },
-          { icon: Play, label: '计时', path: '/timer' },
+          { icon: Timer, label: '计时', path: '/timer' },
         ].map(({ icon: Icon, label, path }) => (
           <button
             key={path}

@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Pause, X } from 'lucide-react';
+import { Play, Pause, X } from 'lucide-react';
 import { useTimerStore } from '../../stores/timerStore';
 import { getRandomScenery } from '../../lib/scenery';
 
 export default function FocusOverlay() {
-  const { phase, timeLeft, timeElapsed, settings, isRunning, pause, exitFocusMode } = useTimerStore();
+  const { phase, timeLeft, timeElapsed, settings, isRunning, start, pause, exitFocusMode } = useTimerStore();
   const [bgImage] = useState(() => getRandomScenery());
   const [imgLoaded, setImgLoaded] = useState(false);
 
@@ -67,7 +67,7 @@ export default function FocusOverlay() {
       {/* 内容 */}
       <div className="relative z-10 flex flex-col items-center gap-8 animate-fade-up">
         <p className="text-white/60 text-xs font-medium uppercase tracking-[0.2em]">
-          {phase === 'focus' ? '专注中' : '休息中'}
+          {phase === 'focus' ? '专注中' : phase === 'idle' ? '准备开始' : '休息中'}
         </p>
 
         <span className="serif text-white text-8xl font-bold tracking-[-0.03em] drop-shadow-sm mono">
@@ -79,13 +79,26 @@ export default function FocusOverlay() {
         </p>
 
         <div className="flex items-center gap-6 mt-6">
-          <button
-            onClick={pause}
-            className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-white/25 transition-all active:scale-[0.96]"
-            aria-label="暂停"
-          >
-            <Pause size={24} strokeWidth={2} />
-          </button>
+          {isRunning ? (
+            <button
+              onClick={pause}
+              className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-white/25 transition-all active:scale-[0.96]"
+              aria-label="暂停"
+            >
+              <Pause size={24} strokeWidth={2} />
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                if (Notification.permission === 'default') Notification.requestPermission();
+                start();
+              }}
+              className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md border border-white/15 flex items-center justify-center text-white hover:bg-white/30 transition-all active:scale-[0.96]"
+              aria-label="开始专注"
+            >
+              <Play size={30} strokeWidth={2.2} className="ml-1" />
+            </button>
+          )}
 
           {!isStrict && (
             <button
@@ -98,8 +111,11 @@ export default function FocusOverlay() {
           )}
         </div>
 
-        {isStrict && (
+        {isStrict && isRunning && (
           <p className="text-white/25 text-[10px] tracking-wide">学霸模式 &middot; 暂停后可退出</p>
+        )}
+        {isStrict && !isRunning && (
+          <p className="text-white/25 text-[10px] tracking-wide">学霸模式 &middot; 点击开始专注</p>
         )}
       </div>
     </div>

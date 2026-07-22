@@ -27,6 +27,7 @@ interface TimerState {
   skip: () => void;
   enterFocusMode: () => void;
   exitFocusMode: () => void;
+  startWithDuration: (minutes: number) => void;
 }
 
 const defaultSettings: Settings = {
@@ -183,4 +184,16 @@ export const useTimerStore = create<TimerState>((set, get) => ({
 
   enterFocusMode: () => set({ focusModeActive: true }),
   exitFocusMode: () => set({ focusModeActive: false }),
+
+  startWithDuration: (minutes: number) => {
+    set({
+      phase: 'focus',
+      timeLeft: minutes * 60,
+      totalTime: minutes * 60,
+      timeElapsed: 0,
+      isRunning: true,
+      currentSessionStart: new Date(),
+      focusModeActive: true,
+    });
+  },
 }));

@@ -4,8 +4,7 @@ import { useTimerStore } from '../../stores/timerStore';
 
 export default function AppLayout() {
   const focusModeActive = useTimerStore(s => s.focusModeActive);
-  const isRunning = useTimerStore(s => s.isRunning);
-  const showNav = !(focusModeActive && isRunning);
+  const showNav = !focusModeActive;
 
   return (
     <div className="flex flex-col h-full">
