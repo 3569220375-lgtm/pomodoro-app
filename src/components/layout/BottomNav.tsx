@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { House, Timer, CheckSquare, Calendar, BookOpen, Sparkles } from 'lucide-react';
+import { House, Timer, CheckSquare, BookOpen, Sparkles } from 'lucide-react';
 
 const navItems = [
   { to: '/', icon: House, label: '主页' },

@@ -17,7 +17,7 @@ const focusModes: { value: FocusModeType; label: string; icon: typeof ShieldChec
 export default function TimerPage() {
   const {
     phase, timeLeft, totalTime, timeElapsed, isRunning, pomodoroCount, settings,
-    loadSettings, updateSettings, start, pause, reset, tick, skip, setTime, focusModeActive, enterFocusMode,
+    loadSettings, updateSettings, start, pause, reset, tick, skip, setTime, focusModeActive,
   } = useTimerStore();
   const { themeIndex, setTheme } = useThemeStore();
   const [showThemePicker, setShowThemePicker] = useState(false);
