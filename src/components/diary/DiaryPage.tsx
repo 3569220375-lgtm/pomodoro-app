@@ -5,6 +5,9 @@ import { Plus, Camera, X, Edit3, Trash2, ChevronDown } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useDiaryStore } from '../../stores/diaryStore';
+import { useFocusStore } from '../../stores/focusStore';
+import { useTodoStore } from '../../stores/todoStore';
+import ReportView from './ReportView';
 import type { DiaryEntry } from '../../db/database';
 
 const moods = [
@@ -18,6 +21,9 @@ const moods = [
 
 export default function DiaryPage() {
   const { entries, loadEntries, addEntry, updateEntry, appendContent, deleteEntry } = useDiaryStore();
+  const loadFocus = useFocusStore(s => s.loadAllSessions);
+  const loadTodos = useTodoStore(s => s.loadTodos);
+  const [tab, setTab] = useState<'diary' | 'daily' | 'weekly'>('diary');
   const [showEditor, setShowEditor] = useState(false);
   const [editingEntry, setEditingEntry] = useState<DiaryEntry | null>(null);
   const [appendMode, setAppendMode] = useState(false);
@@ -27,7 +33,13 @@ export default function DiaryPage() {
   const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { loadEntries(); }, [loadEntries]);
+  useEffect(() => {
+    loadEntries();
+    if (tab !== 'diary') {
+      loadFocus();
+      loadTodos();
+    }
+  }, [loadEntries, tab, loadFocus, loadTodos]);
 
   const groupedByDate: Record<string, DiaryEntry[]> = {};
   for (const e of entries) {
@@ -77,10 +89,39 @@ export default function DiaryPage() {
 
   return (
     <div className="min-h-full px-4 py-6 max-w-md mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-[var(--color-text)]">日记</h1>
-        <button onClick={openNew} className="w-9 h-9 rounded-lg bg-[var(--color-primary)] text-white flex items-center justify-center hover:opacity-90 transition-all active:scale-[0.97]"><Plus size={18} strokeWidth={2.2} /></button>
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="text-xl font-bold text-[var(--color-text)]">
+          {tab === 'diary' ? '日记' : tab === 'daily' ? '学习日报' : '学习周报'}
+        </h1>
+        {tab === 'diary' && (
+          <button onClick={openNew} className="w-9 h-9 rounded-lg bg-[var(--color-primary)] text-white flex items-center justify-center hover:opacity-90 transition-all active:scale-[0.97]"><Plus size={18} strokeWidth={2.2} /></button>
+        )}
       </div>
+
+      {/* Tab Bar */}
+      <div className="flex items-center gap-1 p-1 bg-[#F5F3F0] rounded-lg mb-5">
+        {([
+          { key: 'diary' as const, label: '日记' },
+          { key: 'daily' as const, label: '日报' },
+          { key: 'weekly' as const, label: '周报' },
+        ]).map(({ key, label }) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`flex-1 py-1.5 rounded-[6px] text-xs font-medium transition-all ${
+              tab === key
+                ? 'bg-white text-[var(--color-text)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                : 'text-[var(--color-text-muted)]'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab !== 'diary' && <ReportView mode={tab} />}
+
+      {tab === 'diary' && (<>
 
       {showEditor && (
         <div className="mb-6 p-4 card-minimal space-y-4">
@@ -177,6 +218,7 @@ export default function DiaryPage() {
           </div>
         </div>
       )}
+      </>)}
     </div>
   );
 }
