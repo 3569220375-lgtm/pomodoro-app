@@ -15,6 +15,7 @@ interface ButlerState {
   afternoonDuration: number;
   eveningDuration: number;
   lessonDuration: number;
+  planDays: number;
   tasks: StudyTask[];
   hasPlan: boolean;
   loading: boolean;
@@ -25,6 +26,7 @@ interface ButlerState {
   setAfternoonDuration: (v: number) => void;
   setEveningDuration: (v: number) => void;
   setLessonDuration: (v: number) => void;
+  setPlanDays: (v: number) => void;
   generatePlan: () => Promise<void>;
 }
 
@@ -34,6 +36,7 @@ function generatePlanLocally(
   afternoonMin: number,
   eveningMin: number,
   lessonMin: number,
+  planDays: number,
 ): StudyTask[] {
   if (items.length === 0) return [];
 
@@ -49,13 +52,13 @@ function generatePlanLocally(
     ...s,
     perDay: Math.floor(s.totalMin / lessonMin),
   }));
-  const totalCapacity = capacityPerSlot.reduce((s, c) => s + c.perDay * 3, 0);
+  const totalCapacity = capacityPerSlot.reduce((s, c) => s + c.perDay * planDays, 0);
 
   const itemCount = Math.min(items.length, totalCapacity);
   const tasks: StudyTask[] = [];
   let itemIdx = 0;
 
-  for (let day = 0; day < 3 && itemIdx < itemCount; day++) {
+  for (let day = 0; day < planDays && itemIdx < itemCount; day++) {
     for (const cap of capacityPerSlot) {
       const n = Math.min(cap.perDay, itemCount - itemIdx);
       if (n <= 0) continue;
@@ -87,6 +90,7 @@ export const useButlerStore = create<ButlerState>((set, get) => ({
   afternoonDuration: 180,
   eveningDuration: 120,
   lessonDuration: 25,
+  planDays: 3,
   tasks: [],
   hasPlan: false,
   loading: false,
@@ -97,9 +101,10 @@ export const useButlerStore = create<ButlerState>((set, get) => ({
   setAfternoonDuration: (v) => set({ afternoonDuration: Math.max(0, v) }),
   setEveningDuration: (v) => set({ eveningDuration: Math.max(0, v) }),
   setLessonDuration: (v) => set({ lessonDuration: v }),
+  setPlanDays: (v) => set({ planDays: v }),
 
   generatePlan: async () => {
-    const { content, morningDuration, afternoonDuration, eveningDuration, lessonDuration } = get();
+    const { content, morningDuration, afternoonDuration, eveningDuration, lessonDuration, planDays } = get();
     const items = content
       .split('\n')
       .map(l => l.replace(/^[-*\d.]+\s*/, '').trim())
@@ -115,7 +120,7 @@ export const useButlerStore = create<ButlerState>((set, get) => ({
       set({ loading: true, error: null });
       try {
         const tasks = await generatePlanWithLLM(
-          items, morningDuration, afternoonDuration, eveningDuration, lessonDuration,
+          items, morningDuration, afternoonDuration, eveningDuration, lessonDuration, planDays,
         );
         set({ tasks, hasPlan: true, loading: false });
       } catch (e: any) {
@@ -123,7 +128,7 @@ export const useButlerStore = create<ButlerState>((set, get) => ({
       }
     } else {
       // Local fallback
-      const tasks = generatePlanLocally(items, morningDuration, afternoonDuration, eveningDuration, lessonDuration);
+      const tasks = generatePlanLocally(items, morningDuration, afternoonDuration, eveningDuration, lessonDuration, planDays);
       set({ tasks, hasPlan: true, error: null });
     }
   },

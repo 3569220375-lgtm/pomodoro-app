@@ -12,9 +12,9 @@ const SLOT_ICONS: Record<StudyTask['timeSlot'], typeof Sun> = { morning: Sun, af
 export default function ButlerPage() {
   const navigate = useNavigate();
   const {
-    content, morningDuration, afternoonDuration, eveningDuration, lessonDuration, tasks, hasPlan,
+    content, morningDuration, afternoonDuration, eveningDuration, lessonDuration, planDays, tasks, hasPlan,
     loading, error,
-    setContent, setMorningDuration, setAfternoonDuration, setEveningDuration, setLessonDuration, generatePlan,
+    setContent, setMorningDuration, setAfternoonDuration, setEveningDuration, setLessonDuration, setPlanDays, generatePlan,
   } = useButlerStore();
   const startWithDuration = useTimerStore(s => s.startWithDuration);
 
@@ -38,9 +38,10 @@ export default function ButlerPage() {
     setAfternoonDuration(180);
     setEveningDuration(120);
     setLessonDuration(40);
+    setPlanDays(3);
   };
 
-  const tasksByDay = [0, 1, 2].map(day =>
+  const tasksByDay = Array.from({ length: planDays }, (_, day) =>
     tasks.filter(t => t.dayIndex === day),
   );
 
@@ -145,6 +146,27 @@ export default function ButlerPage() {
                 }`}
               >
                 {v} 分钟
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="border-t border-[#F5F3F0] pt-4">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-muted)] mb-2.5">
+            计划天数
+          </h2>
+          <div className="flex gap-2">
+            {[1, 2, 3].map(v => (
+              <button
+                key={v}
+                onClick={() => setPlanDays(v)}
+                className={`flex-1 py-2 rounded-md text-sm font-medium transition-all active:scale-[0.97] ${
+                  planDays === v
+                    ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/20'
+                    : 'bg-white border border-[#EAEAEA] text-[var(--color-text-muted)] hover:bg-[#F8F6F2]'
+                }`}
+              >
+                {v} 天
               </button>
             ))}
           </div>

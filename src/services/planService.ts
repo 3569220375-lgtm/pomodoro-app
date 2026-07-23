@@ -12,7 +12,7 @@ export function isApiConfigured(): boolean {
   return apiAvailable;
 }
 
-const SYSTEM_PROMPT = `You are an expert learning schedule designer. You apply evidence-based cognitive science to create optimal 3-day study plans.
+const SYSTEM_PROMPT = `You are an expert learning schedule designer. You apply evidence-based cognitive science to create optimal study plans (1-3 days, as specified by the user).
 
 ## Your Scheduling Rules
 
@@ -57,6 +57,7 @@ function buildUserPrompt(
   afternoonMin: number,
   eveningMin: number,
   lessonDuration: number,
+  planDays: number,
 ): string {
   const slots = [
     { name: '上午', min: morningMin },
@@ -71,17 +72,20 @@ function buildUserPrompt(
 
   const itemsList = items.map((item, i) => `${i + 1}. ${item}`).join('\n');
 
+  const dayLabels = Array.from({ length: planDays }, (_, i) => `Day ${i} (第${i + 1}天)`).join('、');
+
   return `## 学习内容
 ${itemsList}
 
 ## 时间约束
+计划天数: ${planDays} 天
 每节课时长: ${lessonDuration} 分钟
 
 ${slotLines}
-以上时段在 Day 0 (第1天)、Day 1 (第2天)、Day 2 (第3天) 各有一份。
+以上时段在 ${dayLabels} 各有一份。
 
 ## 要求
-请按照学习规则编排这 3 天的课程表。输出纯 JSON 数组。`;
+请按照学习规则编排这 ${planDays} 天的课程表。输出纯 JSON 数组。dayIndex 范围: 0-${planDays - 1}`;
 }
 
 export async function generatePlanWithLLM(
@@ -90,8 +94,9 @@ export async function generatePlanWithLLM(
   afternoonMin: number,
   eveningMin: number,
   lessonDuration: number,
+  planDays: number,
 ): Promise<StudyTask[]> {
-  const userPrompt = buildUserPrompt(items, morningMin, afternoonMin, eveningMin, lessonDuration);
+  const userPrompt = buildUserPrompt(items, morningMin, afternoonMin, eveningMin, lessonDuration, planDays);
 
   const res = await fetch(`${DEEPSEEK_BASE_URL}/chat/completions`, {
     method: 'POST',
