@@ -18,12 +18,27 @@ const todoColors: { bg: string; text: string }[] = [
 ];
 
 export default function CalendarPage() {
-  const { todos, loadTodos } = useTodoStore();
+  const { todos, loadTodos, addTodo } = useTodoStore();
   const { allSessions, loadAllSessions } = useFocusStore();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [newTodoTitle, setNewTodoTitle] = useState('');
 
   useEffect(() => { loadTodos(); loadAllSessions(); }, [loadTodos, loadAllSessions]);
+
+  const handleAddForDate = async () => {
+    if (!newTodoTitle.trim()) return;
+    await addTodo({
+      title: newTodoTitle.trim(),
+      completed: false,
+      priority: 'medium',
+      category: '学习',
+      dueDate: selectedDate,
+      estimatedPomodoros: 1,
+      note: '',
+    });
+    setNewTodoTitle('');
+  };
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -185,6 +200,23 @@ export default function CalendarPage() {
             })}
           </div>
         )}
+
+        {/* 为选中日期添加待办 */}
+        <div className="mt-4 pt-4 border-t border-[#EAEAEA]/60">
+          <div className="flex gap-2">
+            <input
+              value={newTodoTitle}
+              onChange={e => setNewTodoTitle(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') handleAddForDate(); }}
+              placeholder={`为 ${format(selectedDate, 'M月d日', { locale: zhCN })} 添加待办`}
+              className="flex-1 px-3 py-2 bg-[#F8F6F2] rounded-lg text-sm text-[var(--color-text)] placeholder-[var(--color-text-muted)] border border-[#EAEAEA] focus:outline-none focus:border-[var(--color-primary)]"
+            />
+            <button
+              onClick={handleAddForDate}
+              className="px-4 py-2 bg-[var(--color-primary)] text-white rounded-lg text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all"
+            >添加</button>
+          </div>
+        </div>
       </div>
     </div>
   );

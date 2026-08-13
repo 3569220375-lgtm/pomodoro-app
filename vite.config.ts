@@ -1,10 +1,10 @@
-import { defineConfig } from 'vite'
+﻿import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
-  base: '/pomodoro-app/',
+  base: process.env.GITHUB_ACTIONS ? '/pomodoro-app/' : '/',
   plugins: [
     react(),
     tailwindcss(),
@@ -19,7 +19,7 @@ export default defineConfig({
       manifest: {
         name: '番茄钟',
         short_name: '番茄钟',
-        description: '番茄钟 + 待办 + 日记 + 自习室',
+        description: '番茄钟 + 待办 + 日记 + AI 学习管家',
         theme_color: '#ef4444',
         background_color: '#0f0f0f',
         display: 'standalone',

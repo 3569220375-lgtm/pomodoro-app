@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-*/
+dist-cloud/
+dist-vercel/
+dist-vercel2/
+.env
+.env.local
+*.local
+.DS_Store
+.git/

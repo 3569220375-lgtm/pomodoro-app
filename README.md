@@ -1,32 +1,27 @@
-# React + TypeScript + Vite
+﻿# 乐学 Pomodoro AI 学习管家
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+一个面向个人学习的 Web 应用，把学习计划、专注计时、待办、日记与复盘放在同一个闭环中。
 
-Currently, two official plugins are available:
+[在线体验](https://3569220375-lgtm.github.io/pomodoro-app/) · [项目仓库](https://github.com/3569220375-lgtm/pomodoro-app)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 功能
 
-## React Compiler
+- AI 学习计划：按 1 / 2 / 3 天生成课程表，支持无 API 时的本地降级方案
+- 番茄钟：倒计时、正计时、专注模式与 Web 通知
+- 待办、日历与统计：安排、执行和回顾学习任务
+- 日记、日报与周报：记录学习过程与阶段成果
+- PWA：可安装、离线可用
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 技术栈
 
-## Expanding the Oxlint configuration
+React 19、TypeScript、Vite、Tailwind CSS、Zustand、Dexie（IndexedDB）、Vercel Serverless Function 与 DeepSeek API。
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## 本地运行
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+AI 排课默认调用同源 `/api/chat`；部署到 Vercel 时，在项目环境变量中设置 `DEEPSEEK_API_KEY`。请勿把密钥写入仓库或 `.env.example`。

@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 评测集报告 · pomodoro-app</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#171b2e; --panel2:#1e2438; --line:#2a3150;
+    --txt:#e8ecf6; --sub:#9aa4c0; --ok:#3ddc97; --bad:#ff6b6b; --warn:#ffc857; --skip:#7a83a3;
+    --accent:#6c8cff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#0c0f1c,#0f1220);color:var(--txt);line-height:1.6}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 20px 80px}
+  header{margin-bottom:28px}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:var(--sub);font-size:14px}
+  .overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:22px 0}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .stat .v{font-size:28px;font-weight:700}
+  .stat .k{color:var(--sub);font-size:13px;margin-top:2px}
+  .stat.ok .v{color:var(--ok)} .stat.bad .v{color:var(--bad)} .stat.warn .v{color:var(--warn)} .stat.skip .v{color:var(--skip)}
+  .rate{font-size:13px;color:var(--sub);margin-bottom:18px}
+  .rate b{color:var(--accent)}
+  .nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 26px}
+  .chip{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--sub);text-decoration:none;font-size:13px;transition:.2s}
+  .chip:hover{border-color:var(--accent);color:var(--txt)}
+  .chip b{color:var(--accent)}
+  .cat-title{font-size:19px;margin:34px 0 14px;border-left:3px solid var(--accent);padding-left:10px}
+  .cat-count{color:var(--sub);font-weight:400;font-size:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+  .card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .num{color:var(--sub);font-variant-numeric:tabular-nums;font-size:13px}
+  .ctitle{font-size:16px;font-weight:600;flex:1;min-width:160px}
+  .cmeta{margin:8px 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chip-cat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 10px;font-size:12px;color:var(--sub)}
+  .cdesc{color:var(--sub);font-size:13.5px;margin:6px 0 12px}
+  .checks{display:flex;flex-direction:column;gap:6px}
+  .check{display:flex;gap:10px;align-items:baseline;font-size:13.5px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+  .check .c-ok{color:var(--ok);font-weight:700}
+  .check .c-bad{color:var(--bad);font-weight:700}
+  .check .c-warn{color:var(--warn);font-weight:700}
+  .check .c-skip{color:var(--skip)}
+  .cname{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;min-width:140px}
+  .cmsg{color:var(--sub)}
+  .badge{font-size:12px;padding:2px 10px;border-radius:999px;font-weight:600}
+  .badge-ok{background:rgba(61,220,151,.15);color:var(--ok)}
+  .badge-bad{background:rgba(255,107,107,.15);color:var(--bad)}
+  .badge-warn{background:rgba(255,200,87,.15);color:var(--warn)}
+  .badge-skip{background:rgba(122,131,163,.18);color:var(--skip)}
+  .tag{font-size:11.5px;padding:2px 8px;border-radius:6px}
+  .tag-online{background:rgba(108,140,255,.18);color:var(--accent)}
+  .tag-note{background:rgba(154,164,192,.12);color:var(--sub)}
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .5s ease}
+  .reveal.in{opacity:1;transform:none}
+  footer{margin-top:40px;color:var(--sub);font-size:12.5px;text-align:center}
+  @media(max-width:560px){.ctitle{min-width:100%}.cname{min-width:110px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI 评测集 · 自动回归报告</h1>
+    <div class="sub">pomodoro-app · AI 学习计划管家 · 生成时间（北京时间）2026/8/13 19:32:08</div>
+    <div class="sub">运行模式：<b style="color:var(--sub)">离线评测（预录样本 + 确定性纯逻辑）</b></div>
+  </header>
+
+  <div class="overview">
+    <div class="stat"><div class="v">33</div><div class="k">总样本</div></div>
+    <div class="stat ok"><div class="v">33</div><div class="k">通过</div></div>
+    <div class="stat bad"><div class="v">0</div><div class="k">失败</div></div>
+    <div class="stat warn"><div class="v">0</div><div class="k">警告</div></div>
+    <div class="stat skip"><div class="v">0</div><div class="k">跳过</div></div>
+  </div>
+  <div class="rate">通过率（不含警告/跳过）：<b>100%</b> · 共 8 个类别</div>
+
+  <div class="nav"><a class="chip" href="#cat-unit-diff">unit-diff <b>6</b></a><a class="chip" href="#cat-unit-local">unit-local <b>4</b></a><a class="chip" href="#cat-unit-extract">unit-extract <b>3</b></a><a class="chip" href="#cat-gen-contract">gen-contract <b>5</b></a><a class="chip" href="#cat-gen-robust">gen-robust <b>3</b></a><a class="chip" href="#cat-modify-contract">modify-contract <b>4</b></a><a class="chip" href="#cat-modify-diff">modify-diff <b>4</b></a><a class="chip" href="#cat-convert">convert <b>4</b></a></div>
+
+  
+      <section id="cat-unit-diff">
+        <h2 class="cat-title">unit-diff <span class="cat-count">6</span></h2>
+        
+          <article class="card reveal" id="diff-001">
+            <div class="card-head">
+              <span class="num">#1</span>
+              <span class="ctitle">识别 removed（新计划少了任务）</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-diff</span></div>
+            <p class="cdesc">旧计划含 A/B，新计划仅含 A → 应识别 1 个 removed(A)。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+          <article class="card reveal" id="diff-002">
+            <div class="card-head">
+              <span class="num">#2</span>
+              <span class="ctitle">识别 added（新计划多了任务）</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-diff</span></div>
+            <p class="cdesc">旧计划含 A，新计划含 A/B → 应识别 1 个 added(B)。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+          <article class="card reveal" id="diff-003">
+            <div class="card-head">
+              <span class="num">#3</span>
+              <span class="ctitle">识别 moved（仅时段变化）</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-diff</span></div>
+            <p class="cdesc">同一任务 timeSlot 由 morning 变 afternoon → moved。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+          <article class="card reveal" id="diff-004">
+            <div class="card-head">
+              <span class="num">#4</span>
+              <span class="ctitle">识别 rescheduled（仅天数变化）</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-diff</span></div>
+            <p class="cdesc">同一任务 dayIndex 由 0 变 1，时段不变 → rescheduled。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+          <article class="card reveal" id="diff-005">
+            <div class="card-head">
+              <span class="num">#5</span>
+              <span class="ctitle">识别 edited（仅时长变化）</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-diff</span></div>
+            <p class="cdesc">同一任务 duration 由 40 变 50，其余不变 → edited。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+          <article class="card reveal" id="diff-006">
+            <div class="card-head">
+              <span class="num">#6</span>
+              <span class="ctitle">同名多实例按序配对</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-diff</span></div>
+            <p class="cdesc">旧[A,A]，新[A,A(改时长)] → 应识别 1 个 edited，不误判 added/removed。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+      </section>
+      <section id="cat-unit-local">
+        <h2 class="cat-title">unit-local <span class="cat-count">4</span></h2>
+        
+          <article class="card reveal" id="local-001">
+            <div class="card-head">
+              <span class="num">#7</span>
+              <span class="ctitle">3天标准排期不超载、不超天数</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-local</span></div>
+            <p class="cdesc">items 充足，本地算法应在容量内排课，dayIndex 0..2，总时长不超时段。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">isArray</span><span class="cmsg">输出为数组</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">taskShape</span><span class="cmsg">全部 6 个任务字段合法</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">dayRange</span><span class="cmsg">dayIndex 全部落在 0..2</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">durationPosInt</span><span class="cmsg">duration 全部为正整分钟</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">slotTotalCap</span><span class="cmsg">各时段总时长均未超载</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">slotCountCap</span><span class="cmsg">任务数在基准容量内</span></div></div>
+          </article>
+          <article class="card reveal" id="local-002">
+            <div class="card-head">
+              <span class="num">#8</span>
+              <span class="ctitle">任务数超过容量时被截断（不超载）</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-local</span></div>
+            <p class="cdesc">items 远超容量，本地算法应只排满容量，不强行塞入导致超载。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">slotTotalCap</span><span class="cmsg">各时段总时长均未超载</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">dayRange</span><span class="cmsg">dayIndex 全部落在 0..0</span></div></div>
+          </article>
+          <article class="card reveal" id="local-003">
+            <div class="card-head">
+              <span class="num">#9</span>
+              <span class="ctitle">无任何时段时返回空计划</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-local</span></div>
+            <p class="cdesc">morning/afternoon/evening 均为 0 → 空数组，不报错。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">isArray</span><span class="cmsg">输出为数组</span></div></div>
+          </article>
+          <article class="card reveal" id="local-004">
+            <div class="card-head">
+              <span class="num">#10</span>
+              <span class="ctitle">单天计划 dayIndex 恒为 0</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-local</span></div>
+            <p class="cdesc">planDays=1，所有任务 dayIndex 必须为 0。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">dayRange</span><span class="cmsg">dayIndex 全部落在 0..0</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">slotTotalCap</span><span class="cmsg">各时段总时长均未超载</span></div></div>
+          </article>
+      </section>
+      <section id="cat-unit-extract">
+        <h2 class="cat-title">unit-extract <span class="cat-count">3</span></h2>
+        
+          <article class="card reveal" id="ext-001">
+            <div class="card-head">
+              <span class="num">#11</span>
+              <span class="ctitle">从 ```json 代码块中抽取</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-extract</span></div>
+            <p class="cdesc">原始返回含说明文字与代码块围栏，extractJson 应正确抽取数组。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">extractEquals</span><span class="cmsg">extractJson 正确抽取</span></div></div>
+          </article>
+          <article class="card reveal" id="ext-002">
+            <div class="card-head">
+              <span class="num">#12</span>
+              <span class="ctitle">从前后散文中抽取</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-extract</span></div>
+            <p class="cdesc">JSON 前后均有自然语言，无代码块，extractJson 应能定位首尾括号。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">extractEquals</span><span class="cmsg">extractJson 正确抽取</span></div></div>
+          </article>
+          <article class="card reveal" id="ext-003">
+            <div class="card-head">
+              <span class="num">#13</span>
+              <span class="ctitle">对象（修改模式）抽取</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">unit-extract</span></div>
+            <p class="cdesc">修改模式返回 {...} 对象，extractJson 应能抽取花括号块。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">extractEquals</span><span class="cmsg">extractJson 正确抽取</span></div></div>
+          </article>
+      </section>
+      <section id="cat-gen-contract">
+        <h2 class="cat-title">gen-contract <span class="cat-count">5</span></h2>
+        
+          <article class="card reveal" id="gen-001">
+            <div class="card-head">
+              <span class="num">#14</span>
+              <span class="ctitle">3天标准计划-字段与容量契约</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">gen-contract</span></div>
+            <p class="cdesc">预录一份 3 天 / 40 分钟课时 / 三段时段的合法计划，校验所有硬约束。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">isArray</span><span class="cmsg">输出为数组</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">taskShape</span><span class="cmsg">全部 9 个任务字段合法</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">dayRange</span><span class="cmsg">dayIndex 全部落在 0..2</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">timeSlotEnum</span><span class="cmsg">timeSlot 全部合法</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">durationPosInt</span><span class="cmsg">duration 全部为正整分钟</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">slotTotalCap</span><span class="cmsg">各时段总时长均未超载</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">slotCountCap</span><span class="cmsg">任务数在基准容量内</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">reviewPrefix</span><span class="cmsg">存在复习任务</span></div></div>
+          </article>
+          <article class="card reveal" id="gen-002">
+            <div class="card-head">
+              <span class="num">#15</span>
+              <span class="ctitle">单天 / 25分钟课时契约</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">gen-contract</span></div>
+            <p class="cdesc">1 天、25 分钟课时、仅上午+下午，校验 dayIndex 与容量。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">taskShape</span><span class="cmsg">全部 2 个任务字段合法</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">dayRange</span><span class="cmsg">dayIndex 全部落在 0..0</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">durationPosInt</span><span class="cmsg">duration 全部为正整分钟</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">slotTotalCap</span><span class="cmsg">各时段总时长均未超载</span></div></div>
+          </article>
+          <article class="card reveal" id="gen-003">
+            <div class="card-head">
+              <span class="num">#16</span>
+              <span class="ctitle">2天计划-复习任务存在</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">gen-contract</span></div>
+            <p class="cdesc">含科目的 2 天计划，应存在「复习:」任务（弱约束 warn）。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">taskShape</span><span class="cmsg">全部 6 个任务字段合法</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">dayRange</span><span class="cmsg">dayIndex 全部落在 0..1</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">slotTotalCap</span><span class="cmsg">各时段总时长均未超载</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">reviewPrefix</span><span class="cmsg">存在复习任务</span></div></div>
+          </article>
+          <article class="card reveal" id="gen-004">
+            <div class="card-head">
+              <span class="num">#17</span>
+              <span class="ctitle">课时=40 时任务时长应等于 40</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">gen-contract</span></div>
+            <p class="cdesc">lessonDuration=40，所有任务 duration 应为 40（覆盖「一节课 40 分钟」核心需求）。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">durationPosInt</span><span class="cmsg">duration 全部为正整分钟</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">slotTotalCap</span><span class="cmsg">各时段总时长均未超载</span></div></div>
+          </article>
+          <article class="card reveal" id="gen-005">
+            <div class="card-head">
+              <span class="num">#18</span>
+              <span class="ctitle">时段容量边界（单任务占满整段）</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">gen-contract</span></div>
+            <p class="cdesc">morning 恰好 40 分钟，仅排 1 个 40 分钟任务，边界不超载。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">taskShape</span><span class="cmsg">全部 1 个任务字段合法</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">dayRange</span><span class="cmsg">dayIndex 全部落在 0..0</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">slotTotalCap</span><span class="cmsg">各时段总时长均未超载</span></div></div>
+          </article>
+      </section>
+      <section id="cat-gen-robust">
+        <h2 class="cat-title">gen-robust <span class="cat-count">3</span></h2>
+        
+          <article class="card reveal" id="gen-rob-001">
+            <div class="card-head">
+              <span class="num">#19</span>
+              <span class="ctitle">带散文的合法数组仍可被解析校验</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">gen-robust</span></div>
+            <p class="cdesc">原始返回含前后散文，extractJson+parse 后字段契约应通过。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">taskShape</span><span class="cmsg">全部 2 个任务字段合法</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">dayRange</span><span class="cmsg">dayIndex 全部落在 0..0</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">durationPosInt</span><span class="cmsg">duration 全部为正整分钟</span></div></div>
+          </article>
+          <article class="card reveal" id="gen-rob-002">
+            <div class="card-head">
+              <span class="num">#20</span>
+              <span class="ctitle">数组后附多余文本仍正确截断</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">gen-robust</span></div>
+            <p class="cdesc">JSON 数组后跟非 JSON 文本，extractJson 应只取数组部分。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">taskShape</span><span class="cmsg">全部 1 个任务字段合法</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">dayRange</span><span class="cmsg">dayIndex 全部落在 0..0</span></div></div>
+          </article>
+          <article class="card reveal" id="gen-rob-003">
+            <div class="card-head">
+              <span class="num">#21</span>
+              <span class="ctitle">损坏 JSON 应被判为非法（负向）</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">gen-robust</span><span class="tag tag-note">负向用例：期望被判非法，实际已判非法 ✓</span></div>
+            <p class="cdesc">括号不配对且无有效 JSON，解析必须失败 → 样本期望失败(expectFail)。</p>
+            <div class="checks"><div class="check"><span class="c-bad">✗</span><span class="cname">parseValid</span><span class="cmsg">JSON 解析失败（损坏输入被正确拒绝）</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">taskShape</span><span class="cmsg">全部 0 个任务字段合法</span></div></div>
+          </article>
+      </section>
+      <section id="cat-modify-contract">
+        <h2 class="cat-title">modify-contract <span class="cat-count">4</span></h2>
+        
+          <article class="card reveal" id="mod-001">
+            <div class="card-head">
+              <span class="num">#22</span>
+              <span class="ctitle">修改后不丢失原有任务</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">modify-contract</span></div>
+            <p class="cdesc">在旧计划基础上追加任务，新计划应包含全部旧任务（noMissing）。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">summaryNonEmpty</span><span class="cmsg">summary: &quot;已为您新增「政治理论」并保留原有任务…&quot;</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">noMissing</span><span class="cmsg">未丢失任何原有任务</span></div></div>
+          </article>
+          <article class="card reveal" id="mod-002">
+            <div class="card-head">
+              <span class="num">#23</span>
+              <span class="ctitle">修改含复习任务（弱约束）</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">modify-contract</span></div>
+            <p class="cdesc">2 天修改结果含「复习:」任务，summary 非空。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">summaryNonEmpty</span><span class="cmsg">summary: &quot;已调整并补充次日复习…&quot;</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">reviewPrefix</span><span class="cmsg">存在复习任务</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">noMissing</span><span class="cmsg">未丢失任何原有任务</span></div></div>
+          </article>
+          <article class="card reveal" id="mod-003">
+            <div class="card-head">
+              <span class="num">#24</span>
+              <span class="ctitle">仅调整时段不丢任务</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">modify-contract</span></div>
+            <p class="cdesc">把某任务从上午移到下午，其余保留，summary 非空。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">summaryNonEmpty</span><span class="cmsg">summary: &quot;已将高等数学移至下午…&quot;</span></div><div class="check"><span class="c-ok">✓</span><span class="cname">noMissing</span><span class="cmsg">未丢失任何原有任务</span></div></div>
+          </article>
+          <article class="card reveal" id="mod-004">
+            <div class="card-head">
+              <span class="num">#25</span>
+              <span class="ctitle">summary 必须非空</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">modify-contract</span><span class="tag tag-note">负向用例：期望被判非法，实际已判非法 ✓</span></div>
+            <p class="cdesc">修改返回 summary 为空字符串 → 应判失败（硬性）。</p>
+            <div class="checks"><div class="check"><span class="c-bad">✗</span><span class="cname">summaryNonEmpty</span><span class="cmsg">summary 为空</span></div></div>
+          </article>
+      </section>
+      <section id="cat-modify-diff">
+        <h2 class="cat-title">modify-diff <span class="cat-count">4</span></h2>
+        
+          <article class="card reveal" id="modd-001">
+            <div class="card-head">
+              <span class="num">#26</span>
+              <span class="ctitle">指令「删除某任务」→ diff 识别 removed</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">modify-diff</span></div>
+            <p class="cdesc">旧含 A/B，新仅含 A → diffPlans 应含 removed(B)。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+          <article class="card reveal" id="modd-002">
+            <div class="card-head">
+              <span class="num">#27</span>
+              <span class="ctitle">指令「移到下午」→ diff 识别 moved</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">modify-diff</span></div>
+            <p class="cdesc">A 由 morning 移到 afternoon → moved(A)。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+          <article class="card reveal" id="modd-003">
+            <div class="card-head">
+              <span class="num">#28</span>
+              <span class="ctitle">指令「每节加 10 分钟」→ diff 识别 edited</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">modify-diff</span></div>
+            <p class="cdesc">A 时长 40→50 → edited(A)。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+          <article class="card reveal" id="modd-004">
+            <div class="card-head">
+              <span class="num">#29</span>
+              <span class="ctitle">指令「新增任务」→ diff 识别 added</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">modify-diff</span></div>
+            <p class="cdesc">新计划比旧计划多一个 C → added(C)。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">diffMatches</span><span class="cmsg">diff 正确识别出 1 项期望变化</span></div></div>
+          </article>
+      </section>
+      <section id="cat-convert">
+        <h2 class="cat-title">convert <span class="cat-count">4</span></h2>
+        
+          <article class="card reveal" id="conv-001">
+            <div class="card-head">
+              <span class="num">#30</span>
+              <span class="ctitle">重复 sourcePlanTaskId 不重复创建</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">convert</span></div>
+            <p class="cdesc">已有 sourcePlanTaskId=A 的待办，再次 ensurePlanTodo(A) 应返回已有 id 且不新增。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">ensureDedup</span><span class="cmsg">返回已有 id=7，未重复创建 ✓</span></div></div>
+          </article>
+          <article class="card reveal" id="conv-002">
+            <div class="card-head">
+              <span class="num">#31</span>
+              <span class="ctitle">首次创建按 plannedMinutes/focus 估算番茄数</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">convert</span></div>
+            <p class="cdesc">plannedMinutes=80, focus=40 → estimatedPomodoros=2，并新建待办。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">ensureCreate</span><span class="cmsg">新建 id=1, estimated=2 ✓</span></div></div>
+          </article>
+          <article class="card reveal" id="conv-003">
+            <div class="card-head">
+              <span class="num">#32</span>
+              <span class="ctitle">completedPomodoros 封顶不超 estimated</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">convert</span></div>
+            <p class="cdesc">estimated=3 且已 completed=3，再 +1 应被封顶为 3（不变成 4）。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">incrementCaps</span><span class="cmsg">封顶为 3 ✓</span></div></div>
+          </article>
+          <article class="card reveal" id="conv-004">
+            <div class="card-head">
+              <span class="num">#33</span>
+              <span class="ctitle">正常累加番茄数</span>
+              <span class="badge badge-ok">通过</span>
+              
+            </div>
+            <div class="cmeta"><span class="chip chip-cat">convert</span></div>
+            <p class="cdesc">estimated=5 且 completed=2，+1 应为 3。</p>
+            <div class="checks"><div class="check"><span class="c-ok">✓</span><span class="cname">incrementNormal</span><span class="cmsg">累加为 3 ✓</span></div></div>
+          </article>
+      </section>
+
+  <footer>由 evaluation/run.mjs 生成 · 检查器为确定性判分，无需人工复核 · 在线模式依赖 DEEPSEEK_API_KEY</footer>
+</div>
+<script>
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.08});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { format, startOfWeek, endOfWeek, eachDayOfInterval } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useFocusStore } from '../../stores/focusStore';
 import { useTodoStore } from '../../stores/todoStore';
+import { computePhaseStats, computePlanExec, computeWeekData } from '../../lib/focusLogic.ts';
 
 export default function StatsPage() {
   const { stats, allSessions, loadStats, loadAllSessions } = useFocusStore();
@@ -10,15 +10,16 @@ export default function StatsPage() {
   useEffect(() => { loadStats(); loadAllSessions(); loadTodos(); }, [loadStats, loadAllSessions, loadTodos]);
 
   const now = new Date();
-  const weekDays = eachDayOfInterval({ start: startOfWeek(now, { weekStartsOn: 1 }), end: endOfWeek(now, { weekStartsOn: 1 }) });
-  const weekData = weekDays.map(day => {
-    const key = format(day, 'yyyy-MM-dd');
-    const dayTotal = allSessions.filter(s => format(new Date(s.startedAt), 'yyyy-MM-dd') === key).reduce((s, r) => s + Math.floor(r.duration / 60), 0);
-    return { name: format(day, 'EEE'), 分钟: dayTotal };
-  });
+  const weekData = computeWeekData(allSessions, now);
 
   const completedTodos = todos.filter(t => t.completed).length;
   const activeTodos = todos.filter(t => !t.completed).length;
+
+  const planExec = computePlanExec(todos);
+  const planDone = planExec.done;
+  const planPomoDone = planExec.pomoDone;
+  const planPomoEst = planExec.pomoEst;
+  const planRate = planExec.pomoRate;
   const pieData = [
     { name: '已完成', value: completedTodos },
     { name: '进行中', value: activeTodos || 0.1 },
@@ -29,8 +30,7 @@ export default function StatsPage() {
     return h > 0 ? `${h}h${Math.floor((seconds % 3600) / 60)}m` : `${Math.floor(seconds / 60)}m`;
   };
 
-  const phaseStats: Record<string, number> = {};
-  for (const s of allSessions) phaseStats[s.phase] = (phaseStats[s.phase] || 0) + s.duration;
+  const phaseStats = computePhaseStats(allSessions);
 
   const card = 'card-minimal p-4';
 
@@ -80,6 +80,26 @@ export default function StatsPage() {
           </ResponsiveContainer>
         )}
       </div>
+
+      {planExec.total > 0 && (
+        <div className={`${card} mb-6`}>
+          <h3 className="text-sm font-semibold text-[var(--color-text)] mb-4">AI 计划执行度</h3>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div>
+              <p className="text-lg font-bold text-[var(--color-text)]">{planDone}/{planExec.total}</p>
+              <p className="text-xs text-[var(--color-text-muted)]">任务完成</p>
+            </div>
+            <div>
+              <p className="text-lg font-bold text-[var(--color-text)]">{planPomoDone}/{planPomoEst}</p>
+              <p className="text-xs text-[var(--color-text-muted)]">番茄进度</p>
+            </div>
+            <div>
+              <p className="text-lg font-bold text-[var(--color-text)]">{planRate}%</p>
+              <p className="text-xs text-[var(--color-text-muted)]">计划执行率</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className={card}>
         <h3 className="text-sm font-semibold text-[var(--color-text)] mb-4">时间分配</h3>

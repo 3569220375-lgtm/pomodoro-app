@@ -13,6 +13,8 @@ export interface Todo {
   note?: string;
   createdAt: Date;
   order: number;
+  sourcePlanTaskId?: string;   // 关联 AI 计划中的任务 id，用于去重与回溯
+  plannedMinutes?: number;     // 计划中建议的专注时长（分钟）
 }
 
 export interface FocusSession {
@@ -50,11 +52,28 @@ export interface Settings {
   focusMode: 'normal' | 'strict' | 'soft';
 }
 
+export interface AIConversation {
+  id?: number;
+  content: string;
+  morningDuration: number;
+  afternoonDuration: number;
+  eveningDuration: number;
+  lessonDuration: number;
+  planDays: number;
+  tasks: any[];              // StudyTask[]
+  chatMessages: any[];       // DisplayMessage[]
+  conversationHistory: any[]; // ChatMessage[]
+  hasPlan: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 const db = new Dexie('PomodoroAppDB') as Dexie & {
   todos: EntityTable<Todo, 'id'>;
   focusSessions: EntityTable<FocusSession, 'id'>;
   diaryEntries: EntityTable<DiaryEntry, 'id'>;
   settings: EntityTable<Settings, 'id'>;
+  aiConversations: EntityTable<AIConversation, 'id'>;
 };
 
 db.version(2).stores({
@@ -62,6 +81,22 @@ db.version(2).stores({
   focusSessions: '++id, startedAt, endedAt, phase, completed, todoId',
   diaryEntries: '++id, createdAt, updatedAt',
   settings: '++id',
+});
+
+db.version(3).stores({
+  todos: '++id, completed, priority, category, dueDate, createdAt, order',
+  focusSessions: '++id, startedAt, endedAt, phase, completed, todoId',
+  diaryEntries: '++id, createdAt, updatedAt',
+  settings: '++id',
+  aiConversations: '++id, updatedAt',
+});
+
+db.version(4).stores({
+  todos: '++id, completed, priority, category, dueDate, createdAt, order, sourcePlanTaskId',
+  focusSessions: '++id, startedAt, endedAt, phase, completed, todoId',
+  diaryEntries: '++id, createdAt, updatedAt',
+  settings: '++id',
+  aiConversations: '++id, updatedAt',
 });
 
 db.on('populate', () => {
@@ -96,6 +131,31 @@ export async function updateSettings(updates: Partial<Settings>): Promise<void> 
       ...updates,
     });
   }
+}
+
+// === AI Conversation Persistence ===
+
+export async function saveAIConversation(data: Omit<AIConversation, 'id' | 'createdAt' | 'updatedAt'>): Promise<number> {
+  const existing = await db.aiConversations.toCollection().first();
+  const now = new Date();
+  if (existing) {
+    await db.aiConversations.update(existing.id!, { ...data, updatedAt: now });
+    return existing.id!;
+  } else {
+    const id = await db.aiConversations.add({ ...data, createdAt: now, updatedAt: now });
+    if (id === undefined) {
+      throw new Error('保存 AI 对话失败：数据库未返回记录 ID');
+    }
+    return id;
+  }
+}
+
+export async function loadAIConversation(): Promise<AIConversation | null> {
+  return await db.aiConversations.toCollection().first() || null;
+}
+
+export async function clearAIConversation(): Promise<void> {
+  await db.aiConversations.clear();
 }
 
 export default db;

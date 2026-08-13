@@ -1,14 +1,13 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckSquare, BookOpen, Calendar, Users, BarChart3, Timer } from 'lucide-react';
+import { CheckSquare, BookOpen, Calendar, Sparkles, BarChart3, Timer } from 'lucide-react';
 import { useTimerStore } from '../stores/timerStore';
 import { useTodoStore } from '../stores/todoStore';
 import { useFocusStore } from '../stores/focusStore';
 import { useDiaryStore } from '../stores/diaryStore';
 import { seedTestData } from '../lib/seedData';
-import { format, getDay } from 'date-fns';
-
-const weekDays = ['一', '二', '三', '四', '五', '六', '日'];
+import { format } from 'date-fns';
+import { computePlanExec, computeStreak, computeWeekProgress, computeWeekRate } from '../lib/focusLogic.ts';
 
 function CatDecoration() {
   const [src, setSrc] = useState('');
@@ -34,46 +33,14 @@ export default function HomePage() {
     loadSettings(); loadTodos(); loadStats(); loadAllSessions(); loadEntries();
   }, []);
 
-  const weekProgress = useMemo(() => {
-    const today = new Date();
-    const dayOfWeek = getDay(today);
-    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + mondayOffset);
-    monday.setHours(0, 0, 0, 0);
-    const days: { label: string; active: boolean; completed: boolean }[] = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      const key = format(d, 'yyyy-MM-dd');
-      const dayTotal = allSessions
-        .filter(s => format(new Date(s.startedAt), 'yyyy-MM-dd') === key)
-        .reduce((sum, s) => sum + Math.floor(s.duration / 60), 0);
-      days.push({ label: weekDays[i], active: dayTotal >= 25, completed: d <= today });
-    }
-    return days;
-  }, [allSessions]);
+  const weekProgress = useMemo(() => computeWeekProgress(allSessions, new Date()), [allSessions]);
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const completedDays = weekProgress.filter(d => d.active).length;
   const totalWeekDays = weekProgress.filter(d => d.completed).length;
-  const weekRate = totalWeekDays > 0 ? Math.round((completedDays / totalWeekDays) * 100) : 0;
+  const weekRate = computeWeekRate(allSessions, new Date());
 
-  const streak = useMemo(() => {
-    let count = 0;
-    const today = new Date();
-    for (let i = 0; i < 365; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const key = format(d, 'yyyy-MM-dd');
-      const min = allSessions
-        .filter(s => format(new Date(s.startedAt), 'yyyy-MM-dd') === key)
-        .reduce((sum, s) => sum + Math.floor(s.duration / 60), 0);
-      if (min >= 25) count++;
-      else break;
-    }
-    return count;
-  }, [allSessions]);
+  const streak = useMemo(() => computeStreak(allSessions, new Date()), [allSessions]);
 
   const totalDays = useMemo(() => {
     if (allSessions.length === 0) return 1;
@@ -90,6 +57,12 @@ export default function HomePage() {
   const activeTodos = todayTodos.filter(t => !t.completed).slice(0, 4);
   const todayCompleted = todayTodos.filter(t => t.completed).length;
   const latestDiary = entries.slice(0, 2);
+
+  const planExec = useMemo(() => computePlanExec(todos), [todos]);
+  const planDone = planExec.done;
+  const planPomoDone = planExec.pomoDone;
+  const planPomoEst = planExec.pomoEst;
+  const planExecRate = planExec.taskRate;
 
   const [seeding, setSeeding] = useState(false);
   const handleSeed = async () => {
@@ -170,7 +143,7 @@ export default function HomePage() {
           { icon: CheckSquare, label: '待办', path: '/todo' },
           { icon: BookOpen, label: '日记', path: '/diary' },
           { icon: Calendar, label: '日历', path: '/calendar' },
-          { icon: Users, label: '自习', path: '/study' },
+          { icon: Sparkles, label: '管家', path: '/butler' },
           { icon: BarChart3, label: '统计', path: '/stats' },
           { icon: Timer, label: '计时', path: '/timer' },
         ].map(({ icon: Icon, label, path }) => (
@@ -224,6 +197,44 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      {/* 学习统计 */}
+      <div className="card-minimal p-5 mb-4 animate-fade-up stagger-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--color-text-muted)]">学习统计</h3>
+          <button onClick={() => navigate('/stats')} className="text-xs text-[var(--color-primary)] hover:underline">详情</button>
+        </div>
+        <div className="grid grid-cols-3 gap-2 mb-4">
+          <div className="text-center">
+            <p className="text-lg serif font-bold text-[var(--color-text)]">
+              {stats.todayTotal >= 60 ? `${(stats.todayTotal / 60).toFixed(1)}h` : `${stats.todayTotal}m`}
+            </p>
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">今日专注</p>
+          </div>
+          <div className="text-center border-x border-[#F5F3F0]">
+            <p className="text-lg serif font-bold text-[var(--color-primary)]">{streak}</p>
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">连续天数</p>
+          </div>
+          <div className="text-center">
+            <p className="text-lg serif font-bold text-[var(--color-text)]">{weekRate}%</p>
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">本周完成</p>
+          </div>
+        </div>
+        {planExec.total > 0 && (
+          <div className="pt-3 border-t border-[#F5F3F0]">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-medium text-[var(--color-text-muted)]">AI 计划执行度</span>
+              <span className="text-[11px] font-semibold text-[var(--color-primary)]">{planExecRate}%</span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-[#F5F3F0] overflow-hidden">
+              <div className="h-full rounded-full bg-[var(--color-primary)]" style={{ width: `${planExecRate}%` }} />
+            </div>
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-2">
+              {planDone}/{planExec.total} 个计划任务完成 &middot; 番茄 {planPomoDone}/{planPomoEst}
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* 测试数据 */}
       <button

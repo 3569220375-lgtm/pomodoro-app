@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import db, { type FocusSession, type Settings } from '../db/database';
+import db, { type Settings } from '../db/database';
+import { useTodoStore } from './todoStore';
+import { buildFocusSession, computeNextPhase } from '../lib/timerLogic.ts';
 
 export type TimerPhase = 'idle' | 'focus' | 'shortBreak' | 'longBreak';
 export type FocusModeType = 'normal' | 'strict' | 'soft';
@@ -27,7 +29,7 @@ interface TimerState {
   skip: () => void;
   enterFocusMode: () => void;
   exitFocusMode: () => void;
-  startWithDuration: (minutes: number) => void;
+  startWithDuration: (minutes: number, todoId?: number) => void;
 }
 
 const defaultSettings: Settings = {
@@ -52,7 +54,11 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   loadSettings: async () => {
     const s = await import('../db/database').then(m => m.getSettings());
     const mins = s.focusDuration;
-    set({ settings: s, timeLeft: mins * 60, totalTime: mins * 60, timeElapsed: 0 });
+    set({ settings: s });
+    // 仅在空闲态初始化计时，避免覆盖「一键专注」等已设置的自定义时长
+    if (get().phase === 'idle') {
+      set({ timeLeft: mins * 60, totalTime: mins * 60, timeElapsed: 0 });
+    }
   },
 
   updateSettings: async (updates) => {
@@ -126,36 +132,32 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     // Countdown mode
     const newTime = state.timeLeft - 1;
     if (newTime <= 0) {
-      const session: Omit<FocusSession, 'id'> = {
-        duration: state.totalTime,
-        targetDuration: state.totalTime,
-        phase: state.phase === 'idle' ? 'focus' : state.phase,
-        completed: true, interrupted: false,
+      const session = buildFocusSession({
+        totalTime: state.totalTime,
+        phase: state.phase,
         startedAt: state.currentSessionStart || new Date(),
         endedAt: new Date(),
+        completed: true,
+        interrupted: false,
         todoId: state.currentTodoId ?? undefined,
-      };
+      });
       db.focusSessions.add(session);
 
-      const newCount = state.phase === 'focus' ? state.pomodoroCount + 1 : state.pomodoroCount;
-      const { settings } = state;
-
-      let nextPhase: TimerPhase;
-      if (state.phase === 'focus') {
-        nextPhase = newCount % settings.longBreakInterval === 0 ? 'longBreak' : 'shortBreak';
-      } else {
-        nextPhase = 'focus';
+      // 关联待办时，仅在专注阶段完成才回写番茄数，形成 计划→待办→计时 闭环
+      if (state.currentTodoId != null && session.phase === 'focus') {
+        useTodoStore.getState().incrementCompletedPomodoro(state.currentTodoId);
       }
 
-      const duration = nextPhase === 'focus' ? settings.focusDuration :
-        nextPhase === 'longBreak' ? settings.longBreak : settings.shortBreak;
+      const next = computeNextPhase(state.phase, state.pomodoroCount, state.settings);
 
       set({
-        phase: nextPhase,
-        timeLeft: duration * 60, totalTime: duration * 60, timeElapsed: 0,
-        isRunning: settings.autoStartBreaks || settings.autoStartPomodoros,
-        pomodoroCount: newCount,
-        currentSessionStart: (settings.autoStartBreaks || settings.autoStartPomodoros) ? new Date() : null,
+        phase: next.phase,
+        timeLeft: next.timeLeft,
+        totalTime: next.totalTime,
+        timeElapsed: 0,
+        isRunning: next.isRunning,
+        pomodoroCount: next.pomodoroCount,
+        currentSessionStart: next.isRunning ? new Date() : null,
       });
       return true;
     }
@@ -169,15 +171,16 @@ export const useTimerStore = create<TimerState>((set, get) => ({
       const actualDuration = state.settings.timerMode === 'countup'
         ? state.timeElapsed
         : state.totalTime - state.timeLeft;
-      db.focusSessions.add({
+      db.focusSessions.add(buildFocusSession({
+        totalTime: state.totalTime,
         duration: actualDuration,
-        targetDuration: state.totalTime,
-        phase: state.phase === 'idle' ? 'focus' : state.phase,
-        completed: false, interrupted: true,
+        phase: state.phase,
         startedAt: state.currentSessionStart,
         endedAt: new Date(),
+        completed: false,
+        interrupted: true,
         todoId: state.currentTodoId ?? undefined,
-      });
+      }));
     }
     get().reset();
   },
@@ -185,7 +188,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   enterFocusMode: () => set({ focusModeActive: true }),
   exitFocusMode: () => set({ focusModeActive: false }),
 
-  startWithDuration: (minutes: number) => {
+  startWithDuration: (minutes: number, todoId?: number) => {
     set({
       phase: 'focus',
       timeLeft: minutes * 60,
@@ -194,6 +197,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
       isRunning: true,
       currentSessionStart: new Date(),
       focusModeActive: true,
+      currentTodoId: todoId ?? null,
     });
   },
 }));
